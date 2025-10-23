@@ -1,0 +1,6 @@
+com\example\vehiculos\VehiculosApplication.class
+com\example\App.class
+com\example\vehiculos\controller\ViewController.class
+com\example\vehiculos\controller\VehiculoController.class
+com\example\vehiculos\entity\Vehiculo.class
+com\example\vehiculos\repository\VehiculoRepository.class

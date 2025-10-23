@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gestión de Vehículos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1226; --card:#161a36; --muted:#8b90b2; --text:#e8ebff; --primary:#6c7bff; --primary-2:#9b6cff;
+      --ok:#29d391; --warn:#ffcf5a; --err:#ff6b6b; --border:rgba(255,255,255,.08);
+      --glass:rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:"Inter",system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:var(--text);
+      background:
+        radial-gradient(1000px 600px at -10% -20%, #2b2259 0%, transparent 60%),
+        radial-gradient(800px 500px at 110% 10%, #272a64 0%, transparent 60%),
+        linear-gradient(160deg, #0e1024 0%, #0b0e1d 100%);
+      min-height:100%;
+      padding:40px 20px;
+    }
+    .container{
+      max-width:1100px; margin:0 auto;
+      display:grid; grid-template-columns: 1fr 1.4fr; gap:22px;
+    }
+    @media (max-width: 980px){ .container{grid-template-columns:1fr} }
+    .card{
+      background:linear-gradient(180deg,var(--glass),transparent);
+      border:1px solid var(--border);
+      border-radius:20px; padding:22px; backdrop-filter:blur(10px);
+      box-shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    .header{
+      display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;
+    }
+    .title{font-size:22px; font-weight:700; letter-spacing:.3px}
+    .sub{color:var(--muted); font-size:13px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    @media (max-width: 640px){ .row{grid-template-columns:1fr} }
+
+    label{font-size:12px; color:var(--muted); margin-bottom:6px; display:block;}
+    input{
+      width:100%; padding:12px 13px; border-radius:12px; border:1px solid var(--border);
+      background:#11152e; color:var(--text); outline:none; transition:border .2s, box-shadow .2s;
+    }
+    input:focus{border-color:rgba(255,255,255,.22); box-shadow:0 0 0 3px rgba(108,123,255,.25)}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .btn{
+      padding:11px 14px; border:none; border-radius:12px; cursor:pointer; font-weight:700;
+      color:#0b0e1d; transition:transform .08s ease, filter .15s ease;
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-2)); color:white}
+    .btn-ghost{background:transparent; color:var(--text); border:1px solid var(--border)}
+    .btn-ok{background:linear-gradient(135deg,#1fd6a3,#27b383); color:white}
+    .btn-warn{background:linear-gradient(135deg,#ffd36a,#ffb25a); color:#1b1202}
+
+    /* Table */
+    .toolbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+    .search{flex:1; display:flex; gap:10px}
+    .search input{background:#0f1431}
+    table{width:100%; border-collapse:separate; border-spacing:0 8px}
+    thead th{
+      text-align:left; font-size:12px; color:var(--muted); font-weight:600; padding:6px 10px;
+    }
+    tbody tr{
+      background:#0f1431; border:1px solid var(--border); border-radius:12px; overflow:hidden;
+      box-shadow:0 6px 18px rgba(0,0,0,.28);
+    }
+    tbody td{padding:12px 10px; font-size:14px}
+    .badge{
+      padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700;
+      background:rgba(255,255,255,.08); border:1px solid var(--border);
+    }
+
+    /* Toasts */
+    .toast{
+      position:fixed; right:18px; bottom:18px; display:flex; flex-direction:column; gap:10px; z-index:50;
+    }
+    .toast .item{
+      min-width:260px; max-width:380px; padding:12px 14px; border-radius:14px; border:1px solid var(--border);
+      background:#121633; box-shadow:0 12px 26px rgba(0,0,0,.45); display:flex; gap:10px; align-items:flex-start;
+      animation:slideIn .25s ease;
+    }
+    .toast .ok{border-left:4px solid var(--ok)}
+    .toast .err{border-left:4px solid var(--err)}
+    .toast small{color:var(--muted)}
+    @keyframes slideIn{from{transform:translateY(8px); opacity:.0} to{transform:translateY(0); opacity:1}}
+    .muted{color:var(--muted)}
+
+    /* Tiny helper */
+    .pill{
+      display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px;
+      background:rgba(255,255,255,.06); border:1px solid var(--border); font-size:12px; color:var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Formulario -->
+    <section class="card">
+      <div class="header">
+        <div>
+          <div class="title">Formulario de Vehículo</div>
+          <div class="sub">Agregar o actualizar por <strong>placa</strong></div>
+        </div>
+        <span class="pill">API <strong>/api/vehiculos</strong></span>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="placa">Placa *</label>
+          <input id="placa" placeholder="Ej: P123ABC" maxlength="12" autocomplete="off" />
+        </div>
+        <div>
+          <label for="modelo">Modelo *</label>
+          <input id="modelo" placeholder="Ej: Toyota Corolla 2020" autocomplete="off" />
+        </div>
+        <div>
+          <label for="color">Color *</label>
+          <input id="color" placeholder="Ej: Blanco" autocomplete="off" />
+        </div>
+        <div>
+          <label for="puertas">Puertas *</label>
+          <input id="puertas" type="number" min="2" max="6" placeholder="Ej: 4" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnAgregar">➕ Agregar</button>
+        <button class="btn btn-ok" id="btnActualizar">🛠️ Actualizar</button>
+        <button class="btn btn-ghost" id="btnLimpiar">🧹 Limpiar</button>
+      </div>
+
+      <p class="muted" style="margin-top:10px">
+        Tip: primero crea con <strong>Agregar</strong> y luego cambia campos para <strong>Actualizar</strong>.  
+      </p>
+    </section>
+
+    <!-- Tabla / listado -->
+    <section class="card">
+      <div class="header">
+        <div>
+          <div class="title">Vehículos registrados</div>
+          <div class="sub">Consulta en vivo desde la base H2</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-warn" id="btnRefrescar">🔄 Refrescar</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <input id="q" placeholder="Buscar por placa, modelo o color..." />
+        </div>
+        <span class="pill" id="contador">0 resultados</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Placa</th>
+            <th>Modelo</th>
+            <th>Color</th>
+            <th>Puertas</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <!-- rows -->
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = "/api/vehiculos";
+    const $ = (id) => document.getElementById(id);
+    const placa = $("placa"), modelo = $("modelo"), color = $("color"), puertas = $("puertas");
+    const tbody = $("tbody"), contador = $("contador"), q = $("q");
+
+    // --- Helpers UI ---
+    function toast(msg, type="ok"){
+      const t = $("toast");
+      const el = document.createElement("div");
+      el.className = `item ${type}`;
+      el.innerHTML = `<div><strong>${type==="ok"?"Éxito":"Aviso"}</strong><br/><small>${msg}</small></div>`;
+      t.appendChild(el);
+      setTimeout(()=>{ el.style.opacity=.0; setTimeout(()=>el.remove(),220)}, 3200);
+    }
+    function confirmFields(){
+      const required = [placa, modelo, color, puertas];
+      let ok = true;
+      required.forEach(inp=>{
+        if(!inp.value || (inp===puertas && (isNaN(+inp.value) || +inp.value<2))){
+          inp.style.borderColor = "rgba(255,107,107,.75)";
+          ok = false;
+        } else {
+          inp.style.borderColor = "var(--border)";
+        }
+      });
+      if(!ok) toast("Completa los campos obligatorios (puertas ≥ 2).","err");
+      return ok;
+    }
+    function limpiar(){
+      [placa, modelo, color, puertas].forEach(i=>{i.value=""; i.style.borderColor="var(--border)";});
+      placa.focus();
+    }
+
+    // --- API calls ---
+    async function agregar(){
+      if(!confirmFields()) return;
+      const body = { placa: placa.value.trim(), modelo: modelo.value.trim(), color: color.value.trim(), puertas: parseInt(puertas.value,10) };
+      const res = await fetch(API, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+      if(res.ok){
+        toast("Vehículo agregado correctamente");
+        await listar(true);
+        limpiar();
+      }else{
+        const tx = await res.text();
+        toast("No se pudo agregar: "+tx, "err");
+      }
+    }
+    async function actualizar(){
+      if(!confirmFields()) return;
+      const p = encodeURIComponent(placa.value.trim());
+      const body = { placa: placa.value.trim(), modelo: modelo.value.trim(), color: color.value.trim(), puertas: parseInt(puertas.value,10) };
+      const res = await fetch(`${API}/${p}`, { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+      if(res.ok){
+        toast("Vehículo actualizado");
+        await listar(true);
+      }else{
+        const tx = await res.text();
+        toast("No se pudo actualizar: "+tx, "err");
+      }
+    }
+    let cache = [];
+    function render(data){
+      tbody.innerHTML = "";
+      data.forEach(v=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge">${v.placa}</span></td>
+          <td>${v.modelo}</td>
+          <td>${v.color}</td>
+          <td>${v.puertas}</td>
+        `;
+        tr.onclick = ()=>{
+          placa.value=v.placa; modelo.value=v.modelo; color.value=v.color; puertas.value=v.puertas;
+          toast("Cargado en el formulario");
+          window.scrollTo({top:0,behavior:"smooth"});
+        };
+        tbody.appendChild(tr);
+      });
+      contador.textContent = `${data.length} resultado${data.length!==1?"s":""}`;
+    }
+    async function listar(notify=false){
+      const res = await fetch(API);
+      if(res.ok){
+        cache = await res.json();
+        applyFilter();
+        if(notify) toast("Listado actualizado");
+      }else{
+        toast("No se pudo obtener el listado","err");
+      }
+    }
+    function applyFilter(){
+      const term = q.value.toLowerCase().trim();
+      const filtered = !term ? cache :
+        cache.filter(v =>
+          (v.placa||"").toLowerCase().includes(term) ||
+          (v.modelo||"").toLowerCase().includes(term) ||
+          (v.color||"").toLowerCase().includes(term)
+        );
+      render(filtered);
+    }
+
+    // --- Events ---
+    $("btnAgregar").onclick = (e)=>{ e.preventDefault(); agregar(); };
+    $("btnActualizar").onclick = (e)=>{ e.preventDefault(); actualizar(); };
+    $("btnLimpiar").onclick = (e)=>{ e.preventDefault(); limpiar(); };
+    $("btnRefrescar").onclick = (e)=>{ e.preventDefault(); listar(true); };
+    q.oninput = applyFilter;
+
+    // first load
+    listar();
+  </script>
+</body>
+</html>
